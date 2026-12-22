@@ -1,0 +1,4 @@
+defaultProject: arq-stefanini-bch
+defaultLocation: us-central1
+defaultDataset: fs_staging
+defaultAssertionDataset: fs_staging

@@ -1,0 +1,109 @@
+config {
+  type: "operations",
+  schema: "fs_publicadas",
+  name: "features_clientes",
+  hasOutput: true,
+  dependencies: [
+    "assert_unicidad_clientes",
+    "assert_rangos_balance",
+    "assert_frescura_datos"
+  ],
+  tags: ["publication", "production_merge"]
+}
+
+-- 1. Asegurar la creación de la tabla en fs_publicadas con particionamiento y clustering
+CREATE TABLE IF NOT EXISTS ${self()} (
+  customer_id STRING,
+  feature_timestamp TIMESTAMP,
+  cust_gender STRING,
+  cust_location STRING,
+  cust_account_balance FLOAT64,
+  total_tx_count INT64,
+  total_tx_amount FLOAT64,
+  avg_tx_amount FLOAT64,
+  max_tx_amount FLOAT64,
+  last_tx_date DATE,
+  ratio_gasto_vs_balance FLOAT64,
+  risk_score INT64,
+  debt_to_income_ratio FLOAT64,
+  mora_flag INT64,
+  published_version STRING
+)
+PARTITION BY DATE(feature_timestamp)
+CLUSTER BY customer_id;
+
+-- 2. Operación MERGE idempotente (control de publicación con actualización e inserción de features)
+MERGE INTO ${self()} T
+USING ${ref("stg_features_completas")} S
+ON T.customer_id = S.customer_id
+WHEN MATCHED THEN
+  UPDATE SET
+    feature_timestamp = S.feature_timestamp,
+    cust_gender = S.cust_gender,
+    cust_location = S.cust_location,
+    cust_account_balance = S.cust_account_balance,
+    total_tx_count = S.total_tx_count,
+    total_tx_amount = S.total_tx_amount,
+    avg_tx_amount = S.avg_tx_amount,
+    max_tx_amount = S.max_tx_amount,
+    last_tx_date = S.last_tx_date,
+    ratio_gasto_vs_balance = S.ratio_gasto_vs_balance,
+    risk_score = S.risk_score,
+    debt_to_income_ratio = S.debt_to_income_ratio,
+    mora_flag = S.mora_flag,
+    published_version = 'v1.0.0'
+WHEN NOT MATCHED THEN
+  INSERT (
+    customer_id,
+    feature_timestamp,
+    cust_gender,
+    cust_location,
+    cust_account_balance,
+    total_tx_count,
+    total_tx_amount,
+    avg_tx_amount,
+    max_tx_amount,
+    last_tx_date,
+    ratio_gasto_vs_balance,
+    risk_score,
+    debt_to_income_ratio,
+    mora_flag,
+    published_version
+  )
+  VALUES (
+    S.customer_id,
+    S.feature_timestamp,
+    S.cust_gender,
+    S.cust_location,
+    S.cust_account_balance,
+    S.total_tx_count,
+    S.total_tx_amount,
+    S.avg_tx_amount,
+    S.max_tx_amount,
+    S.last_tx_date,
+    S.ratio_gasto_vs_balance,
+    S.risk_score,
+    S.debt_to_income_ratio,
+    S.mora_flag,
+    'v1.0.0'
+  );
+
+-- 3. Registrar auditoría de ejecución en fs_control.ejecuciones
+INSERT INTO `arq-stefanini-bch.fs_control.ejecuciones` (
+  execution_id,
+  feature_name,
+  commit_sha,
+  rows_inserted,
+  dq_status,
+  published_version,
+  executed_at
+)
+VALUES (
+  GENERATE_UUID(),
+  'features_clientes',
+  'sa-deploy-sha',
+  (SELECT COUNT(1) FROM ${ref("stg_features_completas")}),
+  'PASSED',
+  'v1.0.0',
+  CURRENT_TIMESTAMP()
+);

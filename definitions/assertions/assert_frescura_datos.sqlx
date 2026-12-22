@@ -1,0 +1,15 @@
+config {
+  type: "assertion",
+  schema: "fs_staging",
+  description: "Assertion de Calidad: Verifica la frescura y presencia de timestamps en las features",
+  tags: ["assertions", "quality_gate"]
+}
+
+SELECT
+  customer_id,
+  feature_timestamp
+FROM
+  ${ref("stg_features_completas")}
+WHERE
+  feature_timestamp IS NULL
+  OR feature_timestamp > CURRENT_TIMESTAMP()

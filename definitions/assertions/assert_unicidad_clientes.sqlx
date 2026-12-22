@@ -1,0 +1,16 @@
+config {
+  type: "assertion",
+  schema: "fs_staging",
+  description: "Assertion de Calidad: Verifica que no existan duplicados de customer_id en la matriz de features",
+  tags: ["assertions", "quality_gate"]
+}
+
+SELECT
+  customer_id,
+  COUNT(1) AS apariciones
+FROM
+  ${ref("stg_features_completas")}
+GROUP BY
+  customer_id
+HAVING
+  apariciones > 1

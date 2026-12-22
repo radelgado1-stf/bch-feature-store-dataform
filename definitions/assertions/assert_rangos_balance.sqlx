@@ -1,0 +1,19 @@
+config {
+  type: "assertion",
+  schema: "fs_staging",
+  description: "Assertion de Calidad: Detecta registros con anomalías de rango en score o transacciones negativas",
+  tags: ["assertions", "quality_gate"]
+}
+
+SELECT
+  customer_id,
+  risk_score,
+  total_tx_count,
+  total_tx_amount
+FROM
+  ${ref("stg_features_completas")}
+WHERE
+  risk_score < 300
+  OR risk_score > 850
+  OR total_tx_count < 0
+  OR total_tx_amount < 0

@@ -1,0 +1,33 @@
+config {
+  type: "table",
+  schema: "fs_staging",
+  name: "stg_transacciones_metricas",
+  description: "Features transaccionales agregadas por cliente calculadas en fs_staging",
+  columns: {
+    customer_id: "Identificador único de cliente",
+    total_tx_count: "Total de transacciones históricas registradas",
+    total_tx_amount: "Monto total acumulado de transacciones",
+    avg_tx_amount: "Ticket promedio por transacción",
+    max_tx_amount: "Monto máximo registrado en una sola transacción",
+    first_tx_date: "Fecha del primer movimiento registrado",
+    last_tx_date: "Fecha del último movimiento registrado",
+    dias_actividad_distintos: "Cantidad de días distintos con movimientos"
+  },
+  tags: ["staging", "transacciones"]
+}
+
+SELECT
+  customer_id,
+  COUNT(1) AS total_tx_count,
+  ROUND(SUM(transaction_amount), 2) AS total_tx_amount,
+  ROUND(AVG(transaction_amount), 2) AS avg_tx_amount,
+  ROUND(MAX(transaction_amount), 2) AS max_tx_amount,
+  MIN(transaction_date) AS first_tx_date,
+  MAX(transaction_date) AS last_tx_date,
+  COUNT(DISTINCT transaction_date) AS dias_actividad_distintos
+FROM
+  ${ref("transacciones")}
+WHERE
+  customer_id IS NOT NULL
+GROUP BY
+  customer_id

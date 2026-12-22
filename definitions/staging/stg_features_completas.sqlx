@@ -1,0 +1,63 @@
+config {
+  type: "table",
+  schema: "fs_staging",
+  name: "stg_features_completas",
+  description: "Matriz completa consolidada de features en staging antes de la compuerta de calidad",
+  columns: {
+    customer_id: "ID de la entidad cliente (clave primaria)",
+    feature_timestamp: "Timestamp de cálculo de las features para point-in-time lookup",
+    cust_gender: "Género del cliente",
+    cust_location: "Ubicación del cliente",
+    cust_account_balance: "Saldo en cuenta bancaria",
+    total_tx_count: "Total de transacciones",
+    total_tx_amount: "Monto total gastado",
+    avg_tx_amount: "Ticket promedio",
+    max_tx_amount: "Monto máximo en transacción",
+    last_tx_date: "Fecha última transacción",
+    ratio_gasto_vs_balance: "Ratio entre gasto total acumulado y saldo en cuenta",
+    risk_score: "Score de riesgo crediticio (300 a 850)",
+    debt_to_income_ratio: "Ratio deuda sobre ingreso",
+    mora_flag: "Indicador binario de mora o atraso en pago"
+  },
+  assertions: {
+    uniqueKey: ["customer_id"],
+    nonNull: ["customer_id", "risk_score", "feature_timestamp"],
+    rowConditions: [
+      "risk_score >= 300 AND risk_score <= 850",
+      "total_tx_count >= 0"
+    ]
+  },
+  tags: ["staging", "features"]
+}
+
+SELECT
+  c.customer_id,
+  CURRENT_TIMESTAMP() AS feature_timestamp,
+  c.cust_gender,
+  c.cust_location,
+  c.cust_account_balance,
+  COALESCE(t.total_tx_count, 0) AS total_tx_count,
+  COALESCE(t.total_tx_amount, 0.0) AS total_tx_amount,
+  COALESCE(t.avg_tx_amount, 0.0) AS avg_tx_amount,
+  COALESCE(t.max_tx_amount, 0.0) AS max_tx_amount,
+  t.last_tx_date,
+  ROUND(
+    SAFE_DIVIDE(COALESCE(t.total_tx_amount, 0.0), GREATEST(c.cust_account_balance, 1.0)),
+    4
+  ) AS ratio_gasto_vs_balance,
+  r.risk_score,
+  r.debt_to_income_ratio,
+  r.mora_flag
+FROM
+  ${ref("stg_clientes")} c
+LEFT JOIN
+  ${ref("stg_transacciones_metricas")} t
+ON
+  c.customer_id = t.customer_id
+LEFT JOIN
+  ${ref("evaluacion_riesgo")} r
+ON
+  c.customer_id = r.customer_id
+WHERE
+  c.customer_id IS NOT NULL
+  AND r.risk_score IS NOT NULL

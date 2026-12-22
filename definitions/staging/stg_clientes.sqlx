@@ -1,0 +1,27 @@
+config {
+  type: "table",
+  schema: "fs_staging",
+  name: "stg_clientes",
+  description: "Limpieza y estandarización demográfica de clientes para el Feature Store",
+  columns: {
+    customer_id: "Identificador único de la entidad cliente",
+    customer_dob: "Fecha de nacimiento del cliente",
+    edad_aprox: "Edad calculada en años aproximados",
+    cust_gender: "Género normalizado (M, F, U)",
+    cust_location: "Ubicación o ciudad registrada",
+    cust_account_balance: "Saldo en cuenta bancaria en moneda base"
+  },
+  tags: ["staging", "clientes"]
+}
+
+SELECT
+  customer_id,
+  customer_dob,
+  DATE_DIFF(CURRENT_DATE(), customer_dob, YEAR) AS edad_aprox,
+  cust_gender,
+  cust_location,
+  COALESCE(cust_account_balance, 0.0) AS cust_account_balance
+FROM
+  ${ref("clientes")}
+WHERE
+  customer_id IS NOT NULL

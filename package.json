@@ -1,0 +1,19 @@
+{
+  "name": "20261218_feature_store",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@dataform/core": "^3.2.1"
+  },
+  "devDependencies": {
+    "@dataform/cli": "^3.2.1"
+  }
+}
