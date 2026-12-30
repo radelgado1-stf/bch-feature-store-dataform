@@ -8,7 +8,10 @@ config {
     feature_timestamp: "Timestamp de cálculo de las features para point-in-time lookup",
     cust_gender: "Género del cliente",
     cust_location: "Ubicación del cliente",
-    cust_account_balance: "Saldo en cuenta bancaria",
+    cust_account_balance: {
+      description: "Saldo en cuenta bancaria",
+      bigqueryPolicyTags: ["projects/arq-stefanini-bch/locations/us-central1/taxonomies/8877820114635257312/policyTags/2664554279146830788"]
+    },
     total_tx_count: "Total de transacciones",
     total_tx_amount: "Monto total gastado",
     avg_tx_amount: "Ticket promedio",

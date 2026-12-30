@@ -107,3 +107,14 @@ VALUES (
   'v1.0.0',
   CURRENT_TIMESTAMP()
 );
+
+-- 4. Aplicación declarativa de Row-Level Security (RLS) para control de acceso por filas
+CREATE OR REPLACE ROW ACCESS POLICY rls_admin_unrestricted
+ON ${self()}
+GRANT TO ('serviceAccount:sa-fs-transform@arq-stefanini-bch.iam.gserviceaccount.com')
+FILTER USING (TRUE);
+
+CREATE OR REPLACE ROW ACCESS POLICY rls_filtro_delhi
+ON ${self()}
+GRANT TO ('serviceAccount:sa-ml-gerencia@arq-stefanini-bch.iam.gserviceaccount.com')
+FILTER USING (cust_location = 'DELHI');

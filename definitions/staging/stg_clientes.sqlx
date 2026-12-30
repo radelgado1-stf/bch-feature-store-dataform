@@ -9,7 +9,10 @@ config {
     edad_aprox: "Edad calculada en años aproximados",
     cust_gender: "Género normalizado (M, F, U)",
     cust_location: "Ubicación o ciudad registrada",
-    cust_account_balance: "Saldo en cuenta bancaria en moneda base"
+    cust_account_balance: {
+      description: "Saldo en cuenta bancaria en moneda base",
+      bigqueryPolicyTags: ["projects/arq-stefanini-bch/locations/us-central1/taxonomies/8877820114635257312/policyTags/2664554279146830788"]
+    }
   },
   tags: ["staging", "clientes"]
 }
