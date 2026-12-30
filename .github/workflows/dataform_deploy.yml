@@ -8,8 +8,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  validate_definitions:
-    name: Validar Sintaxis y Compilar SQLX
+  validate_and_quality_gate:
+    name: Validar Sintaxis y Compuerta de Calidad (Assertions)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout del código
@@ -24,12 +24,41 @@ jobs:
       - name: Instalar dependencias de Dataform
         run: npm ci
 
-      - name: Compilar modelos Dataform (Seco)
+      - name: 1. Compilar Grafo y Modelos SQLX (Validación en Seco)
         run: npx dataform compile
+
+      - name: 2. Autenticación con GCP (Para evaluación de assertions)
+        if: env.HAS_SECRET == 'true'
+        uses: google-github-actions/auth@v2
+        env:
+          HAS_SECRET: ${{ secrets.GCP_SA_KEY != '' }}
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: 3. Configurar credenciales Dataform CLI
+        if: env.HAS_SECRET == 'true'
+        env:
+          HAS_SECRET: ${{ secrets.GCP_SA_KEY != '' }}
+        run: |
+          cat <<EOF > .df-credentials.json
+          {
+            "projectId": "arq-stefanini-bch",
+            "location": "us-central1"
+          }
+          EOF
+
+      - name: 4. Compuerta de Calidad (Quality Gate): Ejecutar Assertions Bloqueantes
+        if: env.HAS_SECRET == 'true'
+        env:
+          HAS_SECRET: ${{ secrets.GCP_SA_KEY != '' }}
+        run: |
+          echo "🛡️ Ejecutando compuerta de calidad de assertions..."
+          npx dataform run --tags assertions
+          echo "✅ Todas las assertions pasaron con éxito. Merge a main permitido."
 
   deploy_feature_store:
     name: Despliegue y Ejecución en BigQuery
-    needs: validate_definitions
+    needs: validate_and_quality_gate
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     steps:
